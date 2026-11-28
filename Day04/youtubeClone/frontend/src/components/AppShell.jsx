@@ -24,7 +24,6 @@ import SearchPage from "./search.jsx";
 import SearchCombobox from "./SearchCombobox.jsx";
 import SpeechSearchButton from "./SpeechSearchButton.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
-import { useTheme } from "../context/ThemeContext.jsx";
 import { subscriptionService } from "../api/services.ts";
 import { useNetworkStatus } from "../context/useNetworkStatus.jsx";
 
@@ -45,7 +44,7 @@ function AppNavLink({ children, className, pillGroup, ...props }) {
   return (
     <NavLink
       {...props}
-      className={(state) => `${className(state)} app-nav-option`}
+      className={(state) => `${typeof className === "function" ? className(state) : className} app-nav-option`}
     >
       {({ isActive }) => (
         <>
@@ -53,17 +52,23 @@ function AppNavLink({ children, className, pillGroup, ...props }) {
             <motion.span
               aria-hidden="true"
               layoutId={`app-nav-pill-${pillGroup}`}
-              layout="position"
               className="app-nav-pill"
-              transition={{ type: "spring", stiffness: 600, damping: 40 }}
+              transition={{
+                type: "spring",
+                stiffness: 450,
+                damping: 35,
+                mass: 0.8,
+                bounce: 0.15,
+              }}
             />
           )}
-          {children}
+          {typeof children === "function" ? children({ isActive }) : children}
         </>
       )}
     </NavLink>
   );
 }
+
 export default function AppShell() {
   const [query, setQuery] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -76,7 +81,6 @@ export default function AppShell() {
   const createMenuRef = useRef(null);
   const { user } = useAuth();
   const { isOffline, browserOnline } = useNetworkStatus();
-  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const isVideoPage = location.pathname.startsWith("/video/");
@@ -85,7 +89,7 @@ export default function AppShell() {
     location.pathname === "/create-tweet";
   //trangitional rendering while navigation inside the app, when user clicks on a link, the page will fade out and the new page will fade in
   const profileRoute = location.pathname.match(
-    /^(\/profile|\/channel\/[^/]+|\/settings)(?:\/(?:home|videos|playlists|posts|profile|password|comments|activities|account))?\/?$/,
+    /^(\/profile|\/channel\/[^/]+|\/settings)(?:\/(?:home|videos|playlists|posts|profile|password|appearance|comments|activities|account))?\/?$/,
   );
   const pageTransitionKey = profileRoute?.[1] || location.pathname;
   const subscriptionsQuery = useQuery({
@@ -118,7 +122,11 @@ export default function AppShell() {
               closeMenu ? "mobile-subscriptions" : "desktop-subscriptions"
             }
             className={({ isActive }) =>
-              `flex min-w-0 items-center gap-2 rounded-xl px-2 py-2 text-xs font-medium transition ${isActive ? "text-white" : "hover:bg-black/5 dark:hover:bg-white/10"}`
+              `flex min-w-0 items-center gap-2 rounded-xl px-2 py-2 text-xs font-medium transition ${
+                isActive
+                  ? "text-slateDark font-semibold dark:text-white"
+                  : "text-slateDark/70 hover:bg-black/5 dark:text-white/70 dark:hover:bg-white/10"
+              }`
             }
             to={`/channel/${channel.username}`}
           >
@@ -234,7 +242,7 @@ export default function AppShell() {
         <AppNavLink
           onClick={() => setMobileMenuOpen(false)}
           className={active}
-          pillGroup="mobile-primary"
+          pillGroup="mobile"
           to={to}
           key={to}
         >
@@ -246,7 +254,7 @@ export default function AppShell() {
       <AppNavLink
         onClick={() => setMobileMenuOpen(false)}
         className={active}
-        pillGroup="mobile-primary"
+        pillGroup="mobile"
         to="/library"
         end
       >
@@ -256,9 +264,13 @@ export default function AppShell() {
       <div className="ml-5 space-y-1 border-l border-black/15 pl-3 dark:border-white/15">
         <AppNavLink
           onClick={() => setMobileMenuOpen(false)}
-          pillGroup="mobile-library"
+          pillGroup="mobile"
           className={({ isActive }) =>
-            `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${isActive ? "text-white" : "hover:bg-black/5 dark:hover:bg-white/10"}`
+            `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+              isActive
+                ? "text-slateDark font-semibold dark:text-white"
+                : "text-slateDark/70 hover:bg-black/5 dark:text-white/70 dark:hover:bg-white/10"
+            }`
           }
           to="/library/watchlist"
         >
@@ -267,9 +279,13 @@ export default function AppShell() {
         </AppNavLink>
         <AppNavLink
           onClick={() => setMobileMenuOpen(false)}
-          pillGroup="mobile-library"
+          pillGroup="mobile"
           className={({ isActive }) =>
-            `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${isActive ? "text-white" : "hover:bg-black/5 dark:hover:bg-white/10"}`
+            `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+              isActive
+                ? "text-slateDark font-semibold dark:text-white"
+                : "text-slateDark/70 hover:bg-black/5 dark:text-white/70 dark:hover:bg-white/10"
+            }`
           }
           to="/library/playlists"
         >
@@ -278,9 +294,13 @@ export default function AppShell() {
         </AppNavLink>
         <AppNavLink
           onClick={() => setMobileMenuOpen(false)}
-          pillGroup="mobile-library"
+          pillGroup="mobile"
           className={({ isActive }) =>
-            `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${isActive ? "text-white" : "hover:bg-black/5 dark:hover:bg-white/10"}`
+            `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+              isActive
+                ? "text-slateDark font-semibold dark:text-white"
+                : "text-slateDark/70 hover:bg-black/5 dark:text-white/70 dark:hover:bg-white/10"
+            }`
           }
           to="/library/liked-videos"
         >
@@ -293,7 +313,7 @@ export default function AppShell() {
         <>
           <AppNavLink
             className={active}
-            pillGroup="mobile-primary"
+            pillGroup="mobile"
             to="/profile"
             end
           >
@@ -307,9 +327,13 @@ export default function AppShell() {
           <div className="ml-5 space-y-1 border-l border-black/15 pl-3 dark:border-white/15">
             <AppNavLink
               onClick={() => setMobileMenuOpen(false)}
-              pillGroup="mobile-account"
+              pillGroup="mobile"
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${isActive ? "text-white" : "hover:bg-black/5 dark:hover:bg-white/10"}`
+                `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+                  isActive
+                    ? "text-slateDark font-semibold dark:text-white"
+                    : "text-slateDark/70 hover:bg-black/5 dark:text-white/70 dark:hover:bg-white/10"
+                }`
               }
               to="/dashboard"
             >
@@ -318,9 +342,13 @@ export default function AppShell() {
             </AppNavLink>
             <AppNavLink
               onClick={() => setMobileMenuOpen(false)}
-              pillGroup="mobile-account"
+              pillGroup="mobile"
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${isActive ? "text-white" : "hover:bg-black/5 dark:hover:bg-white/10"}`
+                `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+                  isActive
+                    ? "text-slateDark font-semibold dark:text-white"
+                    : "text-slateDark/70 hover:bg-black/5 dark:text-white/70 dark:hover:bg-white/10"
+                }`
               }
               to="/history"
             >
@@ -332,20 +360,66 @@ export default function AppShell() {
       )}
     </nav>
   );
-  const desktopActive = ({ isActive }) =>
-    `flex items-center rounded-xl px-3 py-3 font-medium transition ${
-      desktopSidebarExpanded ? "gap-3 text-sm" : "flex-col gap-2 text-[10px]"
-    } ${isActive ? "text-white" : "hover:bg-black/5 dark:hover:bg-white/10"}`;
-  const lapMenu = (
-    <nav
-      className="app-nav-list space-y-1 -m-1.5"
-      onClick={() => isVideoPage && setDesktopSidebarExpanded(false)}
-    >
+
+  const miniActive = ({ isActive }) =>
+    `relative flex flex-col items-center justify-center gap-1.5 rounded-xl py-3 px-1 text-[10px] font-medium transition-colors ${
+      isActive
+        ? "text-slateDark font-semibold dark:text-white"
+        : "text-slateDark/75 hover:bg-black/5 dark:text-white/75 dark:hover:bg-white/10"
+    }`;
+
+  const expandedActive = ({ isActive }) =>
+    `relative flex items-center gap-3.5 rounded-xl px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors ${
+      isActive
+        ? "text-slateDark font-semibold dark:text-white"
+        : "text-slateDark/75 hover:bg-black/5 dark:text-white/75 dark:hover:bg-white/10"
+    }`;
+
+  const miniMenu = (
+    <nav className="space-y-1">
+      {links.map(({ to, label, icon: Icon }) => (
+        <AppNavLink
+          className={miniActive}
+          pillGroup="mini"
+          to={to}
+          key={to}
+        >
+          <Icon size={20} />
+          <span>{label}</span>
+        </AppNavLink>
+      ))}
+      <AppNavLink
+        className={miniActive}
+        pillGroup="mini"
+        to="/library"
+      >
+        <Library size={20} />
+        <span>Library</span>
+      </AppNavLink>
+      {user && (
+        <AppNavLink
+          className={miniActive}
+          pillGroup="mini"
+          to="/profile"
+        >
+          <img
+            className="h-6 w-6 rounded-full object-cover"
+            src={user.avatar}
+            alt="Your profile"
+          />
+          <span>You</span>
+        </AppNavLink>
+      )}
+    </nav>
+  );
+
+  const expandedMenu = (
+    <nav className="space-y-1">
       {/*navigation links on the left side */}
       {links.map(({ to, label, icon: Icon }) => (
         <AppNavLink
-          className={desktopActive}
-          pillGroup="desktop-primary"
+          className={expandedActive}
+          pillGroup="desktop"
           to={to}
           key={to}
         >
@@ -353,56 +427,66 @@ export default function AppShell() {
           <span>{label}</span>
         </AppNavLink>
       ))}
-      {user && desktopSidebarExpanded && renderSubscribedChannels()}
+      {user && renderSubscribedChannels()}
       <AppNavLink
-        className={desktopActive}
-        pillGroup="desktop-primary"
+        className={expandedActive}
+        pillGroup="desktop"
         to="/library"
         end
       >
         <Library size={18} />
         <span>Library</span>
       </AppNavLink>
-      {desktopSidebarExpanded && (
-        <div className="ml-5 space-y-1 border-l border-black/15 pl-3 dark:border-white/15">
-          <AppNavLink
-            pillGroup="desktop-library"
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${isActive ? "text-white" : "hover:bg-black/5 dark:hover:bg-white/10"}`
-            }
-            to="/library/watchlist"
-          >
-            <Bookmark size={16} />
-            <span>Watchlist</span>
-          </AppNavLink>
-          <AppNavLink
-            pillGroup="desktop-library"
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${isActive ? "text-white" : "hover:bg-black/5 dark:hover:bg-white/10"}`
-            }
-            to="/library/playlists"
-          >
-            <ListVideo size={16} />
-            <span>Playlists</span>
-          </AppNavLink>
-          <AppNavLink
-            pillGroup="desktop-library"
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${isActive ? "text-white" : "hover:bg-black/5 dark:hover:bg-white/10"}`
-            }
-            to="/library/liked-videos"
-          >
-            <ThumbsUp size={16} />
-            <span>Liked videos</span>
-          </AppNavLink>
-        </div>
-      )}
+      <div className="ml-5 space-y-1 border-l border-black/15 pl-3 dark:border-white/15">
+        <AppNavLink
+          pillGroup="desktop"
+          className={({ isActive }) =>
+            `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+              isActive
+                ? "text-slateDark font-semibold dark:text-white"
+                : "text-slateDark/70 hover:bg-black/5 dark:text-white/70 dark:hover:bg-white/10"
+            }`
+          }
+          to="/library/watchlist"
+        >
+          <Bookmark size={16} />
+          <span>Watchlist</span>
+        </AppNavLink>
+        <AppNavLink
+          pillGroup="desktop"
+          className={({ isActive }) =>
+            `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+              isActive
+                ? "text-slateDark font-semibold dark:text-white"
+                : "text-slateDark/70 hover:bg-black/5 dark:text-white/70 dark:hover:bg-white/10"
+            }`
+          }
+          to="/library/playlists"
+        >
+          <ListVideo size={16} />
+          <span>Playlists</span>
+        </AppNavLink>
+        <AppNavLink
+          pillGroup="desktop"
+          className={({ isActive }) =>
+            `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+              isActive
+                ? "text-slateDark font-semibold dark:text-white"
+                : "text-slateDark/70 hover:bg-black/5 dark:text-white/70 dark:hover:bg-white/10"
+            }`
+          }
+          to="/library/liked-videos"
+        >
+          <ThumbsUp size={16} />
+          <span>Liked videos</span>
+        </AppNavLink>
+      </div>
       {/* appears only when user is logged in */}
       {user && (
         <>
           <AppNavLink
-            className={desktopActive}
-            pillGroup="desktop-primary"
+            className={expandedActive}
+            pillGroup="desktop"
             to="/profile"
           >
             <img
@@ -410,45 +494,51 @@ export default function AppShell() {
               src={user.avatar}
               alt="Your profile"
             />
-            <span>{desktopSidebarExpanded ? "Your channel" : "You"}</span>
+            <span>Your channel</span>
           </AppNavLink>
-          {desktopSidebarExpanded && (
-            <div className="ml-5 space-y-1 border-l border-black/15 pl-3 dark:border-white/15">
-              <AppNavLink
-                pillGroup="desktop-account"
-                className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${isActive ? "text-white" : "hover:bg-black/5 dark:hover:bg-white/10"}`
-                }
-                to="/dashboard"
-              >
-                <Clapperboard size={16} />
-                <span>Studio</span>
-              </AppNavLink>
-              <AppNavLink
-                pillGroup="desktop-account"
-                className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${isActive ? "text-white" : "hover:bg-black/5 dark:hover:bg-white/10"}`
-                }
-                to="/history"
-              >
-                <History size={16} />
-                <span>History</span>
-              </AppNavLink>
-            </div>
-          )}
+          <div className="ml-5 space-y-1 border-l border-black/15 pl-3 dark:border-white/15">
+            <AppNavLink
+              pillGroup="desktop"
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+                  isActive
+                    ? "text-slateDark font-semibold dark:text-white"
+                    : "text-slateDark/70 hover:bg-black/5 dark:text-white/70 dark:hover:bg-white/10"
+                }`
+              }
+              to="/dashboard"
+            >
+              <Clapperboard size={16} />
+              <span>Studio</span>
+            </AppNavLink>
+            <AppNavLink
+              pillGroup="desktop"
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+                  isActive
+                    ? "text-slateDark font-semibold dark:text-white"
+                    : "text-slateDark/70 hover:bg-black/5 dark:text-white/70 dark:hover:bg-white/10"
+                }`
+              }
+              to="/history"
+            >
+              <History size={16} />
+              <span>History</span>
+            </AppNavLink>
+          </div>
         </>
       )}
     </nav>
   );
   return (
     <div
-      className={`starry-sky text-[#1A1A1B] transition-colors dark:text-[#F8F9FA] ${
+      className={`starry-sky text-slateDark transition-colors dark:text-[#EFF3F1] ${
         isCreatePostPage
           ? "flex h-screen flex-col overflow-hidden"
           : "min-h-screen"
       }`}
     >
-      <header className="glass-texture sticky top-0 z-30 border-b border-black/10 bg-white/85 text-[#1A1A1B] dark:border-white/10 dark:bg-black/65 dark:text-[#F8F9FA]">
+      <header className="glass-texture sticky top-0 z-30 border-b border-[#22333B]/10 bg-white/80 text-slateDark dark:border-white/10 dark:bg-black/65 dark:text-[#EFF3F1]">
         {isOffline && (
           <div
             role="status"
@@ -466,16 +556,37 @@ export default function AppShell() {
           <button
             className="icon-button duration-0 lg:translate-x-3"
             onClick={toggleMenu}
-            aria-label={desktopSidebarExpanded ? "Close menu" : "Open menu"}
-            aria-expanded={desktopSidebarExpanded}
+            aria-label={
+              desktopSidebarExpanded || mobileMenuOpen
+                ? "Close menu"
+                : "Open menu"
+            }
+            aria-expanded={desktopSidebarExpanded || mobileMenuOpen}
           >
-            <Menu size={21} />
+            <span className="relative grid h-6 w-6 place-items-center">
+              <AnimatePresence initial={false}>
+                <motion.span
+                  key={desktopSidebarExpanded || mobileMenuOpen ? "close" : "menu"}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.12 }}
+                  className="absolute inset-0 grid place-items-center"
+                >
+                  {desktopSidebarExpanded || mobileMenuOpen ? (
+                    <X size={21} />
+                  ) : (
+                    <Menu size={21} />
+                  )}
+                </motion.span>
+              </AnimatePresence>
+            </span>
           </button>
           <NavLink
             to="/"
             className="flex items-center gap-2 font-bold tracking-tight lg:translate-x-3"
           >
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-white">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-white shadow-sm">
               <Clapperboard size={18} />
             </span>
             Streamline
@@ -489,19 +600,19 @@ export default function AppShell() {
           >
             <div className="relative w-full max-w-xl">
               <Search
-                className="absolute left-3 top-3 text-black/40 dark:text-white/40"
+                className="absolute left-3 top-3 text-slateDark/40 dark:text-white/40"
                 size={17}
               />
-              <input
+              <SearchCombobox
                 className="input w-full rounded-3xl pl-9 pr-12"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search videos or creators"
+                query={query}
+                setQuery={setQuery}
+                onSearch={searchFor}
               />
               <SpeechSearchButton onSearch={searchFor} />
             </div>
           </form>
-          {/* // right side of the header, contains theme toggle and user authentication buttons */}
+          {/* // right side of the header, contains user actions and authentication buttons */}
           <div className="ml-auto flex items-center gap-1">
             <button
               type="button"
@@ -518,21 +629,37 @@ export default function AppShell() {
                 <div ref={createMenuRef} className="relative hidden sm:block">
                   <button
                     type="button"
-                    className="flex items-center gap-2 rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-white transition hover:brightness-110 active:scale-95"
+                    className="flex items-center gap-2 rounded-xl bg-primary px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover active:scale-95"
                     onClick={() => setCreateMenuOpen((open) => !open)}
                     aria-expanded={createMenuOpen}
                     aria-haspopup="menu"
+                    aria-controls="create-menu"
                   >
-                    <Plus size={17} />
+                    <span className="relative grid h-[17px] w-[17px] place-items-center">
+                      <AnimatePresence initial={false}>
+                        <motion.span
+                          key={createMenuOpen ? "close" : "create"}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.12 }}
+                          className="absolute inset-0 grid place-items-center"
+                        >
+                          {createMenuOpen ? <X size={17} /> : <Plus size={17} />}
+                        </motion.span>
+                      </AnimatePresence>
+                    </span>
                     Create
                   </button>
                   <AnimatePresence>
                     {createMenuOpen && (
                       <motion.div
-                        initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                        id="create-menu"
+                        initial={{ opacity: 0, y: -4, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -6, scale: 0.98 }}
-                        transition={{ duration: 0.14 }}
+                        exit={{ opacity: 0, y: -2, scale: 0.8 }}
+                        transition={{ duration: 0.2, ease: "easeOut" }}
+                        style={{ transformOrigin: "top right" }}
                         className="absolute right-0 top-full z-40 mt-2 w-52 overflow-hidden rounded-xl border border-black/10 bg-white py-1 shadow-xl dark:border-white/10 dark:bg-[#111111]"
                         role="menu"
                       >
@@ -566,12 +693,15 @@ export default function AppShell() {
                 </div>
                 <div ref={profileMenuRef} className="relative">
                   <button
-                    className="ml-1 flex items-center gap-2 rounded-full duration-500 p-1.5 hover:bg-black/5 dark:hover:bg-white/10"
+                    className="ml-1 flex items-center gap-2 rounded-full duration-300 p-1 hover:bg-black/5 dark:hover:bg-white/10"
                     onClick={() => setProfileMenuOpen((open) => !open)}
                     aria-label="Open profile menu"
+                    aria-expanded={profileMenuOpen}
+                    aria-haspopup="menu"
+                    aria-controls="profile-menu"
                   >
                     <img
-                      className="h-7 w-7 rounded-full ring-1 ring-blue-500 ring-opacity-75 transition-opacity hover:ring-opacity-100 ring-offset-white dark:ring-offset-black ring-offset-1 object-cover"
+                      className="h-8 w-8 rounded-full ring-2 ring-primary/60 transition-all hover:ring-primary ring-offset-2 ring-offset-white dark:ring-offset-black object-cover"
                       src={user.avatar}
                       alt="Your profile"
                     />
@@ -580,10 +710,12 @@ export default function AppShell() {
                   <AnimatePresence>
                     {profileMenuOpen && (
                       <motion.div
-                        initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                        id="profile-menu"
+                        initial={{ opacity: 0, y: -4, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -8, scale: 0.98 }}
-                        transition={{ duration: 0.15, ease: "easeOut" }}
+                        exit={{ opacity: 0, y: -2, scale: 0.8 }}
+                        transition={{ duration: 0.2, ease: "easeOut" }}
+                        style={{ transformOrigin: "top right" }}
                         className="absolute right-0 top-full z-40 mt-2"
                       >
                         <ProfileOption
@@ -598,13 +730,13 @@ export default function AppShell() {
               <div className="flex items-center gap-2">
                 <NavLink
                   to="/register"
-                  className="hidden rounded-xl px-3 py-2 text-sm font-semibold hover:bg-black/5 sm:block dark:hover:bg-white/10"
+                  className="hidden rounded-xl px-3.5 py-2 text-sm font-semibold text-slateDark/80 hover:bg-black/5 sm:block dark:text-white/80 dark:hover:bg-white/10"
                 >
                   Register
                 </NavLink>
                 <NavLink
                   to="/login"
-                  className="rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-white"
+                  className="rounded-xl bg-primary px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover active:scale-95"
                 >
                   Sign in
                 </NavLink>
@@ -621,24 +753,66 @@ export default function AppShell() {
         {isVideoPage ? (
           <AnimatePresence>
             {desktopSidebarExpanded && (
-              <motion.aside
-                className="fixed left-0 top-16 z-20 hidden h-[calc(100vh-4rem)] w-64 overflow-y-auto border-r border-black/10 bg-white py-4 px-2.5 shadow-xl dark:border-white/10 dark:bg-black lg:block"
-                initial={{ x: -256, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                exit={{ x: -256, opacity: 0 }}
-                transition={{ duration: 0.25, ease: "easeInOut" }}
-              >
-                {lapMenu}
-              </motion.aside>
+              <>
+                <motion.div
+                  className="fixed inset-0 top-16 z-20 hidden bg-black/40 backdrop-blur-xs lg:block"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  onClick={() => setDesktopSidebarExpanded(false)}
+                />
+                <motion.aside
+                  className="fixed left-0 top-16 z-30 hidden h-[calc(100vh-4rem)] w-64 overflow-y-auto border-r border-[#22333B]/10 bg-white py-4 px-3 shadow-2xl dark:border-white/10 dark:bg-[#141C1E] lg:block"
+                  initial={{ x: -260 }}
+                  animate={{ x: 0 }}
+                  exit={{ x: -260 }}
+                  transition={{ type: "spring", damping: 28, stiffness: 320 }}
+                  onClick={() => setDesktopSidebarExpanded(false)}
+                >
+                  <div className="w-[232px] space-y-1">
+                    {expandedMenu}
+                  </div>
+                </motion.aside>
+              </>
             )}
           </AnimatePresence>
         ) : (
           <motion.aside
-            className="sticky top-16 hidden h-[calc(100vh-4rem)] shrink-0 overflow-hidden border-r border-black/10 py-4 px-2.5 dark:border-white/10 lg:block"
-            animate={{ width: desktopSidebarExpanded ? 256 : 92 }}
-            transition={{ duration: 0.25, ease: "easeInOut" }}
+            className="sticky top-16 hidden h-[calc(100vh-4rem)] shrink-0 overflow-y-auto overflow-x-hidden border-r border-[#22333B]/10 py-3 dark:border-white/10 lg:block"
+            animate={{ width: desktopSidebarExpanded ? 240 : 76 }}
+            transition={{
+              type: "spring",
+              stiffness: 380,
+              damping: 32,
+              mass: 0.8,
+            }}
           >
-            {lapMenu}
+            <AnimatePresence mode="sync" initial={false}>
+              {desktopSidebarExpanded ? (
+                <motion.div
+                  key="desktop-expanded"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.12 }}
+                  className="w-[224px] px-2 space-y-1"
+                >
+                  {expandedMenu}
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="desktop-mini"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.12 }}
+                  className="w-[60px] mx-auto space-y-1"
+                >
+                  {miniMenu}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </motion.aside>
         )}
         <main
@@ -677,35 +851,34 @@ export default function AppShell() {
 
       <AnimatePresence>
         {mobileMenuOpen && (
-          /* Animates the mobile menu overlay and drawer when the menu opens or closes. */
-          <motion.div
-            className="fixed inset-0 z-50 bg-black/50 lg:hidden"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3, ease: "easeIn" }}
-            onClick={() => setMobileMenuOpen(false)}
-          >
+          <div className="fixed inset-0 z-50 lg:hidden">
+            <motion.div
+              className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => setMobileMenuOpen(false)}
+            />
             <motion.aside
-              className="h-full w-72 bg-white p-4 dark:bg-black"
-              initial={{ x: -280 }}
+              className="relative z-10 h-full w-72 overflow-y-auto bg-white p-4 shadow-2xl dark:bg-[#141C1E]"
+              initial={{ x: "-100%" }}
               animate={{ x: 0 }}
-              exit={{ x: -280 }}
-              transition={{ duration: 0.3, ease: "easeIn" }}
-              onClick={(e) => e.stopPropagation()}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", damping: 28, stiffness: 320 }}
             >
               <div className="mb-6 flex items-center justify-between font-bold">
-                <span>Menu</span>
+                <span className="text-lg">Menu</span>
                 <button
                   className="icon-button"
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  <X />
+                  <X size={20} />
                 </button>
               </div>
               {menu}
             </motion.aside>
-          </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </div>

@@ -46,20 +46,21 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode === "navigate") {
-    const networkResponse = fetch(request);
+    const networkResult = fetch(request).then((response) => {
+      const cacheWrite = response.ok
+        ? caches
+            .open(CACHE_NAME)
+            .then((cache) => cache.put("/", response.clone()))
+        : Promise.resolve();
+      return { response, cacheWrite };
+    });
     event.waitUntil(
-      networkResponse
-        .then((response) =>
-          response.ok
-            ? caches
-                .open(CACHE_NAME)
-                .then((cache) => cache.put("/", response.clone()))
-            : undefined,
-        )
+      networkResult
+        .then(({ cacheWrite }) => cacheWrite)
         .catch((error) => console.warn("Unable to cache the app shell.", error)),
     );
     event.respondWith(
-      networkResponse.catch(async () => {
+      networkResult.then(({ response }) => response).catch(async () => {
         const cachedPage = await caches.match("/");
         if (cachedPage) return cachedPage;
         return new Response("The app is not available offline yet.", {
@@ -73,22 +74,23 @@ self.addEventListener("fetch", (event) => {
 
   if (!requestUrl.pathname.startsWith("/assets/")) return;
 
-  const networkResponse = fetch(request);
+  const networkResult = fetch(request).then((response) => {
+    const cacheWrite = response.ok
+      ? caches
+          .open(CACHE_NAME)
+          .then((cache) => cache.put(request, response.clone()))
+      : Promise.resolve();
+    return { response, cacheWrite };
+  });
   event.waitUntil(
-    networkResponse
-      .then((response) =>
-        response.ok
-          ? caches
-              .open(CACHE_NAME)
-              .then((cache) => cache.put(request, response.clone()))
-          : undefined,
-      )
+    networkResult
+      .then(({ cacheWrite }) => cacheWrite)
       .catch((error) => console.warn("Unable to cache an app asset.", error)),
   );
   event.respondWith(
     caches.match(request).then((cachedAsset) => {
       if (cachedAsset) return cachedAsset;
-      return networkResponse;
+      return networkResult.then(({ response }) => response);
     }),
   );
 });

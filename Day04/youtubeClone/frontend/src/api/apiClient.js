@@ -6,6 +6,7 @@ const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(
 );
 
 let csrfToken;
+let csrfTokenExpiresAt = 0;
 let csrfTokenRequest;
 
 const readResponse = async (response) => {
@@ -53,7 +54,7 @@ const fetchWithCredentials = async (url, options) => {
 };
 
 const getCsrfToken = async () => {
-  if (csrfToken) return csrfToken;
+  if (csrfToken && Date.now() < csrfTokenExpiresAt) return csrfToken;
 
   if (!csrfTokenRequest) {
     csrfTokenRequest = fetchWithCredentials(`${BASE_URL}/csrf-token`, {
@@ -66,6 +67,7 @@ const getCsrfToken = async () => {
           throw new Error("The server did not issue a CSRF token.");
         }
         csrfToken = issuedToken;
+        csrfTokenExpiresAt = Date.now() + 55 * 60 * 1000;
         return csrfToken;
       })
       .finally(() => {

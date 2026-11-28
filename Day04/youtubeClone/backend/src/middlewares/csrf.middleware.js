@@ -6,6 +6,7 @@ const isProduction =
 const csrfSecret =
   process.env.CSRF_SECRET ||
   (!isProduction ? process.env.ACCESS_TOKEN_SECRET : undefined);
+const csrfTokenLifetimeMs = 60 * 60 * 1000;
 
 if (isProduction && (!csrfSecret || Buffer.byteLength(csrfSecret) < 32)) {
   throw new Error("CSRF_SECRET must be set to at least 32 bytes in production.");
@@ -17,47 +18,45 @@ if (!csrfSecret) {
   );
 }
 
-export const csrfCookieName = "csrfToken";
-export const csrfCookieOptions = {
-  httpOnly: false,
-  secure: isProduction,
-  sameSite: isProduction ? "none" : "lax",
-  path: "/api/v1",
-};
-
-const signNonce = (nonce) =>
-  createHmac("sha256", csrfSecret).update(nonce).digest("base64url");
+const signToken = (issuedAt, nonce) =>
+  createHmac("sha256", csrfSecret)
+    .update(`${issuedAt}.${nonce}`)
+    .digest("base64url");
 
 export const createCsrfToken = () => {
+  const issuedAt = Date.now().toString();
   const nonce = randomBytes(32).toString("base64url");
-  return `${nonce}.${signNonce(nonce)}`;
+  return `${issuedAt}.${nonce}.${signToken(issuedAt, nonce)}`;
 };
 
-export const isValidCsrfToken = (cookieToken, headerToken) => {
-  if (typeof cookieToken !== "string" || typeof headerToken !== "string") {
+export const isValidCsrfToken = (headerToken) => {
+  if (typeof headerToken !== "string") {
     return false;
   }
 
-  const [nonce, signature, ...extraParts] = cookieToken.split(".");
+  const [issuedAt, nonce, signature, ...extraParts] = headerToken.split(".");
+  const issuedAtMs = Number(issuedAt);
+  const now = Date.now();
   if (
     extraParts.length ||
+    !/^\d{13}$/.test(issuedAt || "") ||
+    !Number.isSafeInteger(issuedAtMs) ||
+    issuedAtMs > now + 60_000 ||
+    now - issuedAtMs > csrfTokenLifetimeMs ||
     !/^[A-Za-z0-9_-]{43}$/.test(nonce || "") ||
     !/^[A-Za-z0-9_-]{43}$/.test(signature || "")
   ) {
     return false;
   }
 
-  const expectedSignature = signNonce(nonce);
+  const expectedSignature = signToken(issuedAt, nonce);
   const suppliedSignature = Buffer.from(signature);
   const expectedSignatureBuffer = Buffer.from(expectedSignature);
-  const tokenBuffersMatch =
-    Buffer.byteLength(cookieToken) === Buffer.byteLength(headerToken) &&
-    timingSafeEqual(Buffer.from(cookieToken), Buffer.from(headerToken));
   const signatureMatches =
     suppliedSignature.length === expectedSignatureBuffer.length &&
     timingSafeEqual(suppliedSignature, expectedSignatureBuffer);
 
-  return tokenBuffersMatch && signatureMatches;
+  return signatureMatches;
 };
 
 export const createCsrfProtection = (isTrustedOrigin) => (req, res, next) => {
@@ -69,12 +68,7 @@ export const createCsrfProtection = (isTrustedOrigin) => (req, res, next) => {
     return next(new apiError(403, "Untrusted or missing Origin."));
   }
 
-  if (
-    !isValidCsrfToken(
-      req.cookies?.[csrfCookieName],
-      req.get("X-CSRF-Token"),
-    )
-  ) {
+  if (!isValidCsrfToken(req.get("X-CSRF-Token"))) {
     return next(new apiError(403, "CSRF token is missing or invalid."));
   }
 

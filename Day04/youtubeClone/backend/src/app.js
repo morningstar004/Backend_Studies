@@ -4,8 +4,6 @@ import cookieParse from "cookie-parser";
 import { apiError } from "./utils/apiError.js";
 import {
   createCsrfToken,
-  csrfCookieName,
-  csrfCookieOptions,
   createCsrfProtection,
 } from "./middlewares/csrf.middleware.js";
 
@@ -80,7 +78,6 @@ app.get("/api/v1/csrf-token", (req, res, next) => {
   const csrfToken = createCsrfToken();
   return res
     .set("Cache-Control", "no-store")
-    .cookie(csrfCookieName, csrfToken, csrfCookieOptions)
     .status(200)
     .json({
       success: true,
