@@ -1,4 +1,4 @@
-const CACHE_NAME = "youtube-clone-app-v1";
+const CACHE_NAME = "youtube-clone-app-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -47,10 +47,11 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     const networkResult = fetch(request).then((response) => {
-      const cacheWrite = response.ok
+      const responseToCache = response.ok ? response.clone() : null;
+      const cacheWrite = responseToCache
         ? caches
             .open(CACHE_NAME)
-            .then((cache) => cache.put("/", response.clone()))
+            .then((cache) => cache.put("/", responseToCache))
         : Promise.resolve();
       return { response, cacheWrite };
     });
@@ -75,10 +76,11 @@ self.addEventListener("fetch", (event) => {
   if (!requestUrl.pathname.startsWith("/assets/")) return;
 
   const networkResult = fetch(request).then((response) => {
-    const cacheWrite = response.ok
+    const responseToCache = response.ok ? response.clone() : null;
+    const cacheWrite = responseToCache
       ? caches
           .open(CACHE_NAME)
-          .then((cache) => cache.put(request, response.clone()))
+          .then((cache) => cache.put(request, responseToCache))
       : Promise.resolve();
     return { response, cacheWrite };
   });

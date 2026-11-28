@@ -181,10 +181,12 @@ const generateAccessAndRefreshToken = async (userId) => {
 
     return { accessToken, refreshToken };
   } catch (error) {
-    if (!isProduction) {
-      // Only log detailed errors in non-production environments
-      console.error("Access and refresh token generation failed.", error);
-    }
+    const errorDetails =
+      error instanceof Error ? `${error.name}: ${error.message}` : "Unknown error";
+    console.error(
+      "Access and refresh token generation failed.",
+      isProduction ? errorDetails : error,
+    );
 
     throw new apiError(500, "Failed to generate tokens.");
   }
