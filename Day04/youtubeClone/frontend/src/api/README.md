@@ -18,7 +18,7 @@ The backend returns successful responses shaped like `{ success, statusCode, mes
 
 After login, the backend sets HTTP-only `accessToken` and `refreshToken` cookies. `apiClient.js` uses `credentials: 'include'`, which tells the browser to send those cookies with future API calls. JavaScript cannot read HTTP-only cookies; that is deliberate. `AuthContext` learns who is signed in by calling `/users/current-user`.
 
-For the deployed Vercel frontend, `vercel.json` proxies `/api/v1/*` to the Render API and rewrites frontend routes such as `/login` to the app shell. Set Vercel `VITE_API_BASE_URL` to `/api/v1` and redeploy. This keeps browser API calls on the frontend's origin so auth cookies work even when third-party cookies are blocked.
+For the deployed Vercel frontend, `vercel.json` proxies `/api/v1/*` to the Render API and rewrites frontend routes such as `/login` to the app shell. Set Vercel `VITE_API_BASE_URL` to `/api/v1` and redeploy. This keeps browser API calls on the frontend's origin so auth cookies work even when third-party cookies are blocked. Auth cookies are host-only; do not set `COOKIE_DOMAIN` on Render when using this same-origin rewrite.
 
 - Render `FRONTEND_URL` as the exact Vercel origin (for example, `https://your-app.vercel.app`), without a path. Separate additional custom or preview origins with commas.
 - Render `NODE_ENV=production` (Render also identifies its runtime through `RENDER=true`).
