@@ -40,6 +40,16 @@ app.use((req, res, next) => {
   res.set("Referrer-Policy", "no-referrer");
   next();
 });
+app.use("/api/v1", (req, res, next) => {
+  const startedAt = Date.now();
+  console.info(`[api] ${req.method} ${req.path} received`);
+  res.on("finish", () => {
+    console.info(
+      `[api] ${req.method} ${req.path} ${res.statusCode} ${Date.now() - startedAt}ms`,
+    );
+  });
+  next();
+});
 app.use(
   express.json({
     limit: "10kb",
@@ -134,6 +144,15 @@ app.use((error, req, res, next) => {
     : Number.isInteger(error.status) && error.status >= 400 && error.status < 600
       ? error.status
       : 500;
+  if (statusCode >= 500) {
+    console.error("[api] request failed", {
+      method: req.method,
+      path: req.path,
+      statusCode,
+      errorName: error.name,
+      errorMessage: error.message,
+    });
+  }
   const message =
     statusCode < 500 ? error.message : "Internal Server Error";
 
